@@ -65,8 +65,10 @@ class _BaseGiteaMetadataFetcher(BaseMetadataFetcher):
 
         return self._session
 
-    def on_anonymous_mode(self) -> None:
-        raise NotImplementedError(f"{self.__class__.__name__}.on_anonymous_mode()")
+    def on_anonymous_mode(self):
+        logger.warning(
+            "No authentication token set in configuration, using anonymous mode"
+        )
 
     def _check_origin(self):
         scheme, netloc, path, query, fragment = urllib.parse.urlsplit(self.origin.url)
@@ -128,13 +130,8 @@ class GiteaMetadataFetcher(_BaseGiteaMetadataFetcher):
     SUPPORTED_LISTERS = {"gitea"}
     METADATA_FORMAT = "gitea-repository-json"
 
-    def on_anonymous_mode(self):
-        logger.warning(
-            "No authentication token set in configuration, using anonymous mode"
-        )
 
-
-class ForgejoMetadataFetcher(GiteaMetadataFetcher):
+class ForgejoMetadataFetcher(_BaseGiteaMetadataFetcher):
     FETCHER_NAME = "forgejo"
     SUPPORTED_LISTERS = {"forgejo"}
     METADATA_FORMAT = "forgejo-repository-json"
@@ -144,6 +141,3 @@ class GogsMetadataFetcher(_BaseGiteaMetadataFetcher):
     FETCHER_NAME = "gogs"
     SUPPORTED_LISTERS = {"gogs"}
     METADATA_FORMAT = "gogs-repository-json"
-
-    def on_anonymous_mode(self):
-        raise ValueError("No credentials or API token provided")
