@@ -24,6 +24,7 @@ dynamic = ["version", "dependencies", "optional-dependencies"]
 forgejo = "swh.loader.metadata.gitea:ForgejoMetadataFetcher"
 gitea = "swh.loader.metadata.gitea:GiteaMetadataFetcher"
 github = "swh.loader.metadata.github:GitHubMetadataFetcher"
+gitlab = "swh.loader.metadata.gitlab:GitLabMetadataFetcher"
 gogs = "swh.loader.metadata.gitea:GogsMetadataFetcher"
 
 [project.urls]

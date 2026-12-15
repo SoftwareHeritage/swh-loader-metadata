@@ -16,7 +16,7 @@ from swh.loader.core import metadata_fetchers
 from swh.model.model import Origin
 
 # Forges that return repository metadata in JSON format.
-LISTERS_WITH_JSON_METADATA: list[str] = ["github", "gitea", "forgejo", "gogs"]
+LISTERS_WITH_JSON_METADATA: list[str] = ["github", "gitea", "forgejo", "gogs", "gitlab"]
 
 
 @swh_cli_group.group(name="metadata-loader", context_settings=CONTEXT_SETTINGS)
