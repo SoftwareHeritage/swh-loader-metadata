@@ -94,3 +94,6 @@ extend-exclude = ["build/"]
 [tool.pytest.ini_options]
 norecursedirs = "build docs .*"
 consider_namespace_packages = true
+
+[tool.ty.rules]
+unknown-argument = "ignore"

@@ -5,10 +5,18 @@
 
 # WARNING: do not import unnecessary things here to keep cli startup time under
 # control
+import json
+from typing import Any, cast
+
 import click
 
 from swh.core.cli import CONTEXT_SETTINGS, setup_config
 from swh.core.cli import swh as swh_cli_group
+from swh.loader.core import metadata_fetchers
+from swh.model.model import Origin
+
+# Forges that return repository metadata in JSON format.
+LISTERS_WITH_JSON_METADATA: list[str] = ["github", "gitea", "forgejo", "gogs"]
 
 
 @swh_cli_group.group(name="metadata-loader", context_settings=CONTEXT_SETTINGS)
@@ -32,6 +40,60 @@ def metadata_loader_cli_group(ctx, config_file):
 
     """
     setup_config(ctx, config_file)
+
+
+@metadata_loader_cli_group.command("run")
+@click.pass_context
+@click.option(
+    "--lister-name",
+    "-n",
+    type=str,
+    help="The lister name (github, etc.)",
+)
+@click.option(
+    "--url",
+    "-u",
+    type=str,
+    help="The origin URL",
+)
+def run_for_origin(ctx: click.Context, lister_name: str, url: str) -> None:
+    """Fetches and prints the metadata for an origin."""
+
+    fetcher_classes = metadata_fetchers.get_fetchers_for_lister(lister_name)
+
+    if len(fetcher_classes) > 0:
+        fetcher_class = fetcher_classes[0]
+
+        fetcher = fetcher_class(
+            origin=Origin(url=url),
+            credentials=ctx.obj["config"].get("metadata_fetcher_credentials"),
+            lister_name=lister_name,
+            lister_instance_name=lister_name,
+        )
+    else:
+        raise click.ClickException(f"No loader found for {lister_name}")
+
+    metadata = fetcher.get_origin_metadata()
+    printed_item = False
+
+    for metadata_item in metadata:
+        if printed_item:
+            print()
+
+        for key, value in metadata_item.to_dict().items():
+            if key == "metadata" and lister_name in LISTERS_WITH_JSON_METADATA:
+                json_obj: Any = json.loads(value)
+                json_str: str = json.dumps(json_obj, indent=4)
+                print(json_str)
+            else:
+                if key == "id":
+                    value_repr = cast(bytes, value).hex()
+                else:
+                    value_repr = repr(value)
+
+                print(key, ":", value_repr)
+
+        printed_item = True
 
 
 @metadata_loader_cli_group.command("journal-client")
@@ -92,7 +154,7 @@ def journal_client(ctx, stop_after_objects: int) -> None:
         metadata_fetcher_credentials=metadata_fetcher_credentials,
         reload_after_days=reload_after_days,
     )
-    nb_messages = 0
+
     try:
         nb_messages = client.process(worker.process_journal_objects)
         print(f"Processed {nb_messages} message(s).")
